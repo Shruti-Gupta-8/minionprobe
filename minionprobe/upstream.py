@@ -7,6 +7,7 @@ published package, the probe should turn green.
 
 UPSTREAM = {
     "DELEG-04": ["#774", "#776"],
+    "DELEG-05": ["#774", "#776"],
     "TOOL-05": ["#719", "#870"],
 }
 

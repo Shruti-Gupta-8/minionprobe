@@ -32,7 +32,7 @@ so each probe works as a regression check that should turn green when its fix sh
 
 | Probe | Upstream issue (original reporter) |
 |---|---|
-| `DELEG-04` (+ `DELEG-03`, `DELEG-06` boundary checks) | [#774](https://github.com/openminion/openminion/issues/774) / PR [#776](https://github.com/openminion/openminion/pull/776) (huadeng408): a delegated agent's writes can't be approved |
+| `DELEG-04`, `DELEG-05`, `DELEG-06`, `DELEG-02`: the four published-acceptance checks the maintainer listed (explicit child approval, explicit denial, transfer-only approval, transcript isolation) | [#774](https://github.com/openminion/openminion/issues/774) / PR [#776](https://github.com/openminion/openminion/pull/776) (huadeng408): a delegated agent's writes can't be approved |
 | `TOOL-05` | [#719](https://github.com/openminion/openminion/issues/719) (vignesh2027): a malformed optional `task_update` ends the turn |
 
 **Checked against the proposed fix:** on PR [#776](https://github.com/openminion/openminion/pull/776) head
