@@ -3,7 +3,7 @@
 **A self-testing harness for the [OpenMinion](https://github.com/OpenMinion/openminion) agent runtime.**
 MinionProbe runs scripted scenarios against OpenMinion's building blocks (permissions, tools,
 sessions, delegation, diagnostics). It reports what passes and what breaks, and turns each failure
-into a GitHub issue draft that's ready to file.
+into a GitHub issue draft, or into evidence for the upstream issue it already reproduces.
 
 Built for **Cortensor Hackathon #5**: *"Show it running and tell us what worked, what broke, and what should improve."*
 MinionProbe makes that feedback reproducible and reusable for every builder.
@@ -25,26 +25,23 @@ Report: probe-results/report.md
 Issue drafts: probe-results/issues/
 ```
 
-## Headline finding
+## What it found
 
-**A delegated agent's write tools can never be approved.** `Handoff` runs the child without the
-parent's `approval_callback`, so the approver is never asked and the blocked result reaches the
-parent as `ok: true`. OpenMinion's own test suite pins the "child tools stay blocked" part as
-intended (`test_handoff_approval_does_not_authorize_child_tools`), so this is a **design gap** (no
-documented way to approve delegated writes) rather than an accidental bug.
-→ [Full report](docs/issues/handoff-approval-not-forwarded.md) ·
-reported upstream as [openminion/openminion#1276](https://github.com/openminion/openminion/issues/1276) ·
-proposed fix branch: [`fix/handoff-forward-approval-callback`](https://github.com/Shruti-Gupta-8/openminion/tree/fix/handoff-forward-approval-callback)
-(on `dev`: MinionProbe 19/19, `tests/api` 538 passed, 1 pinned-contract test intentionally left
-for maintainer direction).
+On the published **OpenMinion 0.1.27**, MinionProbe reproduces open upstream issues deterministically,
+so each probe works as a regression check that should turn green when its fix ships:
 
-### Second finding (from a live Groq run)
+| Probe | Upstream issue (original reporter) |
+|---|---|
+| `DELEG-04` (+ `DELEG-03` boundary check) | [#774](https://github.com/openminion/openminion/issues/774) / PR [#776](https://github.com/openminion/openminion/pull/776) (huadeng408): a delegated agent's writes can't be approved |
+| `TOOL-05` | [#719](https://github.com/openminion/openminion/issues/719) (vignesh2027): a malformed optional `task_update` ends the turn |
 
-OpenMinion adds an optional `task_update` argument to every tool schema. When a model fills it in
-imperfectly, **the whole turn is aborted**: no tool runs, and the *user* is asked to "restate the current
-task and its required conditions". Groq `openai/gpt-oss-120b` hit this on its first triage run
-(`llm_calls=3 · tool_calls=0`). Probe `TOOL-05` reproduces it deterministically, and `minionprobe triage`
-works around it by retrying in a fresh session.
+Live runs on Groq also hit [#1021](https://github.com/openminion/openminion/issues/1021) (closure judge
+failure returned as text) and [#1019](https://github.com/openminion/openminion/issues/1019) (dead default
+Groq model). Everything else passed, including every documented `@tool` permission rule.
+
+We reported the delegation gap as [#1276](https://github.com/openminion/openminion/issues/1276) before
+finding #774. The maintainer pointed us to #774, and our evidence goes there. Details, credits and run IDs:
+[What We Learned](docs/WHAT_WE_LEARNED.md).
 
 ## Triage agent: `minionprobe triage`
 

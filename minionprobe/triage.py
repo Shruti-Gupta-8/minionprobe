@@ -22,6 +22,7 @@ from openminion import tool
 
 from .harness import ProbeContext, Settings, environment
 from .mockllm import MockLLM
+from .upstream import issue_url, upstream_for
 
 INSTRUCTIONS = """You are MinionProbe's triage engineer for the OpenMinion agent runtime.
 
@@ -30,10 +31,12 @@ Workflow:
 2. For each FAIL or ERROR, call get_probe_evidence with its probe_id.
 3. Decide whether it is a real runtime finding. Ignore INCONCLUSIVE results:
    the model simply did not attempt the call, or the provider was unavailable.
-4. For each real finding, call save_issue_draft once with a short GitHub-style
+4. If already_tracked_upstream is not empty, the finding is already reported: title the draft
+   "Evidence for <issue>" so it is added to that issue, not filed again.
+5. For each real finding, call save_issue_draft once with a short GitHub-style
    title, a severity (critical, high, medium or low), a 2-4 sentence summary of
    expected vs actual behaviour, and a suggested fix.
-5. Finish with a short plain-text triage summary: how many probes ran, what
+6. Finish with a short plain-text triage summary: how many probes ran, what
    passed, what you filed and why.
 
 Only report what the evidence shows. Never invent probe ids or results.
@@ -83,6 +86,7 @@ class Triage:
             return json.dumps({
                 "probe_id": r["probe_id"], "title": r["title"], "block": r["block"],
                 "status": r["status"], "expected": r["expected"], "actual": r["actual"],
+                "already_tracked_upstream": upstream_for(r["probe_id"]),
                 "evidence": evidence, "traceback": (r.get("evidence", {}).get("traceback") or "")[-1200:],
             }, default=str)[:6000]
 
@@ -106,8 +110,11 @@ class Triage:
         path = self.out / f"{r['probe_id']}-{slug}.md"
         evidence = json.dumps({k: v for k, v in r.get("evidence", {}).items() if k != "traceback"},
                               indent=2, default=str)
+        refs = upstream_for(r["probe_id"])
+        known = ("> **Already tracked upstream:** " + ", ".join(f"[{x}]({issue_url(x)})" for x in refs)
+                 + ". Post this as evidence there; do not open a new issue.\n\n") if refs else ""
         path.write_text(
-            f"# {title.strip()}\n\n"
+            known + f"# {title.strip()}\n\n"
             f"_Triaged by the MinionProbe triage agent · severity **{severity}** · probe `{r['probe_id']}`. "
             "Review before filing._\n\n"
             f"## Summary\n\n{summary.strip()}\n\n"
@@ -172,14 +179,17 @@ def run_triage(report_path: str, out_dir: str, settings: Settings, auto_yes: boo
                                    session_id=f"minionprobe-triage-{attempt}") as agent:
                         result = agent.run(TASK, approval_callback=approver,
                                            timeout_seconds=max(settings.timeout_s, 180))
-                    stalled = (not result.stats.get("tool_calls")
-                               and result.metadata.get("brain_status") == "waiting_user")
+                    text = result.text or ""
+                    stalled = not triage.saved and (
+                        # openminion#719: invalid task_update ends the turn before any tool runs
+                        (not result.stats.get("tool_calls")
+                         and result.metadata.get("brain_status") == "waiting_user")
+                        # openminion#1021: closure judge fails and the turn stops unverified
+                        or "closure judgment unavailable" in text)
                     if not stalled or attempt == MAX_ATTEMPTS:
                         break
-                    # OpenMinion rejected the model's entry step (see probe TOOL-05) and
-                    # asked the *user* to restate. Start a fresh session and try again.
-                    print(f"  ⟳ attempt {attempt}: OpenMinion stopped before any tool ran "
-                          f"({(result.text or '').split(': ', 1)[-1][:70]}...). Retrying in a fresh session.")
+                    print(f"  ⟳ attempt {attempt}: OpenMinion stopped early "
+                          f"({text.split(': ', 1)[-1][:70]}...). Retrying in a fresh session.")
         finally:
             ctx.cleanup()
     return result.text, triage.saved, result

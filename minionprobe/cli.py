@@ -9,6 +9,7 @@ import sys
 
 from .harness import ERROR, FAIL, INCONCLUSIVE, PASS, REGISTRY, Settings, environment, run_probes
 from .report import write_reports
+from .upstream import upstream_for
 
 COLORS = {PASS: "\033[32m", FAIL: "\033[31m", ERROR: "\033[35m", INCONCLUSIVE: "\033[33m"}
 RESET = "\033[0m"
@@ -69,6 +70,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{_color(r.status):>22}  {r.probe_id:9} {r.title}")
         if r.status in (FAIL, ERROR):
             print(f"{'':13}↳ {r.actual}")
+            refs = upstream_for(r.probe_id)
+            if refs:
+                print(f"{'':13}↳ already tracked upstream: {', '.join(refs)}")
 
     results = run_probes(settings, args.only, on_result=show)
     paths = write_reports(results, settings, args.out)

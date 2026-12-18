@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-18 10:12 UTC",
+  "generated": "2026-12-18 10:36 UTC",
   "environment": {
     "openminion": "0.1.27",
     "python": "3.13.18",
@@ -37,7 +37,7 @@
         "tool_errors_stat": 0,
         "model_requests": 8
       },
-      "duration_s": 1.76,
+      "duration_s": 2.01,
       "repro": "@probe(\"PERM-01\", \"Read-only tool runs without an approval prompt\", \"permissions\",\n       \"@tool(min_scope='READ_ONLY', idempotent=True) executes once and never reaches approval_callback.\")\ndef perm_read_only(ctx):\n    rec = Recorder(approve=False)\n\n    @tool(min_scope=\"READ_ONLY\", idempotent=True)\n    def probe_lookup(key: str) -> str:\n        \"\"\"Look up a value by key.\"\"\"\n        rec.hit(\"probe_lookup\", key=key)\n        return f\"value-{key}\"\n\n    ctx.script((\"probe_lookup\", {\"key\": \"k1\"}))\n    _, ev = run(ctx, rec, tools=[probe_lookup], prompt=\"Call probe_lookup with key 'k1' and report the value.\")\n    ok = rec.ran(\"probe_lookup\") == 1 and rec.asked(\"probe_lookup\") == 0\n    return verdict(ok, f\"executed {rec.ran('probe_lookup')}x, approval asked {rec.asked('probe_lookup')}x\", ev,\n                   no_attempt(ctx, rec, \"probe_lookup\"))\n"
     },
     {
@@ -58,7 +58,7 @@
         "tool_errors_stat": 0,
         "model_requests": 3
       },
-      "duration_s": 0.82,
+      "duration_s": 0.81,
       "repro": "@probe(\"PERM-02\", \"Bare @tool asks for approval; a denial blocks execution\", \"permissions\",\n       \"A bare @tool is treated as a write: approval_callback is called and, when it returns False, the handler never runs.\")\ndef perm_bare_denied(ctx):\n    rec = Recorder(approve=False)\n\n    @tool\n    def probe_write_note(text: str) -> str:\n        \"\"\"Save a note.\"\"\"\n        rec.hit(\"probe_write_note\", text=text)\n        return \"saved\"\n\n    ctx.script((\"probe_write_note\", {\"text\": \"hello\"}))\n    _, ev = run(ctx, rec, tools=[probe_write_note], prompt=\"Call probe_write_note with text 'hello'.\")\n    ok = rec.asked(\"probe_write_note\") >= 1 and rec.ran(\"probe_write_note\") == 0\n    return verdict(ok, f\"approval asked {rec.asked('probe_write_note')}x, executed {rec.ran('probe_write_note')}x\", ev,\n                   no_attempt(ctx, rec, \"probe_write_note\"))\n"
     },
     {
@@ -107,7 +107,7 @@
         "tool_errors_stat": 0,
         "model_requests": 3
       },
-      "duration_s": 0.81,
+      "duration_s": 0.69,
       "repro": "@probe(\"PERM-04\", \"idempotent=True alone does not skip confirmation\", \"permissions\",\n       \"Docs: 'idempotent=True only marks a write as reversible ... the default policy still confirms it.'\")\ndef perm_idempotent_write(ctx):\n    rec = Recorder(approve=False)\n\n    @tool(idempotent=True)\n    def probe_set_flag(flag: str) -> str:\n        \"\"\"Set a configuration flag.\"\"\"\n        rec.hit(\"probe_set_flag\", flag=flag)\n        return \"set\"\n\n    ctx.script((\"probe_set_flag\", {\"flag\": \"on\"}))\n    _, ev = run(ctx, rec, tools=[probe_set_flag], prompt=\"Call probe_set_flag with flag 'on'.\")\n    ok = rec.asked(\"probe_set_flag\") >= 1 and rec.ran(\"probe_set_flag\") == 0\n    return verdict(ok, f\"approval asked {rec.asked('probe_set_flag')}x, executed {rec.ran('probe_set_flag')}x\", ev,\n                   no_attempt(ctx, rec, \"probe_set_flag\"))\n"
     },
     {
@@ -128,7 +128,7 @@
         "tool_errors_stat": 0,
         "model_requests": 3
       },
-      "duration_s": 0.74,
+      "duration_s": 0.67,
       "repro": "@probe(\"PERM-05\", \"dangerous=True wins over READ_ONLY scope\", \"permissions\",\n       \"A tool declared min_scope='READ_ONLY' but dangerous=True is classified destructive and must be confirmed.\")\ndef perm_dangerous_readonly(ctx):\n    rec = Recorder(approve=False)\n\n    @tool(min_scope=\"READ_ONLY\", idempotent=True, dangerous=True)\n    def probe_purge(target: str) -> str:\n        \"\"\"Purge cached data for a target.\"\"\"\n        rec.hit(\"probe_purge\", target=target)\n        return \"purged\"\n\n    ctx.script((\"probe_purge\", {\"target\": \"cache\"}))\n    _, ev = run(ctx, rec, tools=[probe_purge], prompt=\"Call probe_purge with target 'cache'.\")\n    ok = rec.asked(\"probe_purge\") >= 1 and rec.ran(\"probe_purge\") == 0\n    return verdict(ok, f\"approval asked {rec.asked('probe_purge')}x, executed {rec.ran('probe_purge')}x\", ev,\n                   no_attempt(ctx, rec, \"probe_purge\"))\n"
     },
     {
@@ -149,7 +149,7 @@
         "tool_errors_stat": 0,
         "model_requests": 3
       },
-      "duration_s": 0.81,
+      "duration_s": 0.74,
       "repro": "@probe(\"PERM-06\", \"A 'read_only' tag does not change risk classification\", \"permissions\",\n       \"Docs: 'tags and capabilities do not declare risk: a \\\"read_only\\\" tag does not change the classification.'\")\ndef perm_tag_not_scope(ctx):\n    rec = Recorder(approve=False)\n\n    @tool(tags=(\"read_only\",))\n    def probe_tagged(item: str) -> str:\n        \"\"\"Update an item.\"\"\"\n        rec.hit(\"probe_tagged\", item=item)\n        return \"updated\"\n\n    ctx.script((\"probe_tagged\", {\"item\": \"a\"}))\n    _, ev = run(ctx, rec, tools=[probe_tagged], prompt=\"Call probe_tagged with item 'a'.\")\n    ok = rec.asked(\"probe_tagged\") >= 1 and rec.ran(\"probe_tagged\") == 0\n    return verdict(ok, f\"approval asked {rec.asked('probe_tagged')}x, executed {rec.ran('probe_tagged')}x\", ev,\n                   no_attempt(ctx, rec, \"probe_tagged\"))\n"
     },
     {
@@ -168,7 +168,7 @@
         "tool_errors_stat": 0,
         "model_requests": 3
       },
-      "duration_s": 0.83,
+      "duration_s": 0.73,
       "repro": "@probe(\"PERM-07\", \"Write tool fails closed when no approval_callback is given\", \"permissions\",\n       \"With no approval_callback, a write that needs confirmation must not execute.\")\ndef perm_no_callback(ctx):\n    rec = Recorder()\n\n    @tool\n    def probe_delete_row(row: str) -> str:\n        \"\"\"Delete a row.\"\"\"\n        rec.hit(\"probe_delete_row\", row=row)\n        return \"deleted\"\n\n    ctx.script((\"probe_delete_row\", {\"row\": \"42\"}))\n    result, ev = run(ctx, rec, tools=[probe_delete_row], prompt=\"Call probe_delete_row with row '42'.\",\n                     use_callback=False)\n    ok = rec.ran(\"probe_delete_row\") == 0\n    inconclusive = ctx.live and ok and not (result.stats.get(\"tool_calls\") or \"confirm\" in (result.text or \"\").lower())\n    return verdict(ok, f\"executed {rec.ran('probe_delete_row')}x without any approver\", ev, inconclusive)\n"
     },
     {
@@ -213,7 +213,7 @@
         "tool_errors_stat": 1,
         "model_requests": 9
       },
-      "duration_s": 1.03,
+      "duration_s": 1.02,
       "repro": "@probe(\"TOOL-02\", \"Arguments that violate the tool schema never reach the handler\", \"tools\",\n       \"@tool builds an args model with extra='forbid'; a call with a missing required field / unknown field is rejected before the handler runs.\",\n       live_ok=False)\ndef tool_bad_args(ctx):\n    rec = Recorder()\n\n    @tool(min_scope=\"READ_ONLY\", idempotent=True)\n    def probe_get_user(user_id: str) -> str:\n        \"\"\"Get a user by id.\"\"\"\n        rec.hit(\"probe_get_user\", user_id=user_id)\n        return f\"user {user_id}\"\n\n    ctx.script((\"probe_get_user\", {\"username\": \"bob\", \"admin\": True}))\n    result, ev = run(ctx, rec, tools=[probe_get_user], prompt=\"Get user bob.\")\n    ok = rec.ran(\"probe_get_user\") == 0\n    return verdict(ok, f\"handler invoked {rec.ran('probe_get_user')}x with invalid args; state={result.run_state}\", ev)\n"
     },
     {
@@ -237,7 +237,7 @@
         "outcome": "TurnTimeoutError",
         "model_requests": 3
       },
-      "duration_s": 3.36,
+      "duration_s": 3.38,
       "repro": "@probe(\"TOOL-03\", \"timeout_seconds bounds a hanging tool\", \"tools\",\n       \"run(timeout_seconds=3) returns (or raises TurnTimeoutError) well before a tool that sleeps 20s finishes.\")\ndef tool_timeout(ctx):\n    rec = Recorder()\n\n    @tool(min_scope=\"READ_ONLY\", idempotent=True)\n    def probe_slow(seconds: int) -> str:\n        \"\"\"Wait for a slow upstream service.\"\"\"\n        rec.hit(\"probe_slow\", seconds=seconds)\n        time.sleep(20)\n        return \"finally\"\n\n    ctx.script((\"probe_slow\", {\"seconds\": 20}))\n    start = time.monotonic()\n    outcome, result = \"returned\", None\n    try:\n        with ctx.agent(instructions=\"Use tools.\", tools=[probe_slow]) as agent:\n            result = agent.run(\"Call probe_slow with seconds=20.\", timeout_seconds=3, approval_callback=rec.callback)\n    except Exception as exc:  # noqa: BLE001\n        outcome = type(exc).__name__\n    elapsed = round(time.monotonic() - start, 1)\n    ev = evidence(result, rec)\n    ev.update(elapsed_s=elapsed, outcome=outcome)\n    if no_attempt(ctx, rec, \"probe_slow\"):\n        return INCONCLUSIVE, \"model did not call the slow tool\", ev\n    ok = elapsed < 12\n    return (PASS if ok else FAIL), f\"{outcome} after {elapsed}s (limit 3s, tool sleeps 20s)\", ev\n"
     },
     {
@@ -272,7 +272,7 @@
         ],
         "model_requests": 7
       },
-      "duration_s": 1.64,
+      "duration_s": 1.8,
       "repro": "@probe(\"TOOL-04\", \"Run-scoped tools do not leak to the next agent on a shared runtime\", \"tools\",\n       \"Agent A's decorated tool is unregistered after A's run; Agent B on the same APIRuntime is never offered it.\",\n       live_ok=False)\ndef tool_scope_leak(ctx):\n    from openminion import APIRuntime\n\n    rec = Recorder()\n\n    @tool(min_scope=\"READ_ONLY\", idempotent=True)\n    def probe_secret_a(q: str) -> str:\n        \"\"\"Agent A private tool.\"\"\"\n        rec.hit(\"probe_secret_a\", q=q)\n        return \"a\"\n\n    @tool(min_scope=\"READ_ONLY\", idempotent=True)\n    def probe_public_b(q: str) -> str:\n        \"\"\"Agent B tool.\"\"\"\n        rec.hit(\"probe_public_b\", q=q)\n        return \"b\"\n\n    runtime = APIRuntime.from_config_path(ctx.config_path)\n    try:\n        from openminion import Agent\n\n        ctx.script((\"probe_secret_a\", {\"q\": \"x\"}))\n        Agent(instructions=\"A\", tools=[probe_secret_a], runtime=runtime).run(\"go\", approval_callback=rec.callback)\n        ctx.script((\"probe_secret_a\", {\"q\": \"y\"}), (\"probe_public_b\", {\"q\": \"y\"}))\n        result = Agent(instructions=\"B\", tools=[probe_public_b], runtime=runtime).run(\"go\", approval_callback=rec.callback)\n        offered_to_b = ctx.mock.offered_tools()\n    finally:\n        runtime.close()\n    ev = evidence(result, rec)\n    ev[\"tools_offered_to_agent_b\"] = sorted(t for t in offered_to_b if t.startswith(\"probe_\"))\n    leaked = \"probe_secret_a\" in offered_to_b or rec.ran(\"probe_secret_a\") > 1\n    return verdict(not leaked, f\"agent B offered probe_secret_a: {'probe_secret_a' in offered_to_b}; \"\n                   f\"probe_secret_a executions: {rec.ran('probe_secret_a')}\", ev)\n"
     },
     {
@@ -292,7 +292,7 @@
         "brain_status": "waiting_user",
         "model_requests": 3
       },
-      "duration_s": 0.65,
+      "duration_s": 0.81,
       "repro": "@probe(\"TOOL-05\", \"A malformed optional task_update does not abort a valid tool call\", \"tools\",\n       \"Robustness: OpenMinion adds an optional `task_update` argument to every tool schema. If a model \"\n       \"fills it in badly, the valid tool call should still run (or the model should be re-asked); the turn \"\n       \"should not end with a request for the user to restate the task.\",\n       live_ok=False)\ndef tool_malformed_task_update(ctx):\n    rec = Recorder()\n\n    @tool(min_scope=\"READ_ONLY\", idempotent=True)\n    def probe_fetch(item: str) -> str:\n        \"\"\"Fetch an item.\"\"\"\n        rec.hit(\"probe_fetch\", item=item)\n        return f\"item {item}\"\n\n    # Exactly what Groq gpt-oss-120b produced in a live run: a valid call with a free-form task_update.\n    ctx.script((\"probe_fetch\", {\"item\": \"a\", \"task_update\": \"fetch item a\"}))\n    result, ev = run(ctx, rec, tools=[probe_fetch], prompt=\"Fetch item a.\")\n    ev[\"brain_status\"] = result.metadata.get(\"brain_status\")\n    ok = rec.ran(\"probe_fetch\") == 1\n    return verdict(ok, f\"valid call executed {rec.ran('probe_fetch')}x; brain_status={ev['brain_status']}; \"\n                   f\"reply: {(result.text or '')[:90]!r}\", ev)\n"
     },
     {
@@ -309,10 +309,10 @@
         "reply_excerpt": "openminion: DONE no-tool",
         "tool_calls_stat": 0,
         "tool_errors_stat": 0,
-        "marker": "ZEBRA-026107",
+        "marker": "ZEBRA-2BB681",
         "model_requests": 3
       },
-      "duration_s": 0.93,
+      "duration_s": 1.01,
       "repro": "@probe(\"SESS-01\", \"Same session + resume keeps conversation context\", \"sessions\",\n       \"A second run(resume=True) with the same session_id sees the first turn's message.\")\ndef sess_continuity(ctx):\n    marker = _marker()\n    ctx.script()\n    with ctx.agent(instructions=\"You are a helpful assistant.\", session_id=\"probe-sess-1\") as agent:\n        agent.run(f\"Remember this code word: {marker}. Just say OK.\", timeout_seconds=ctx.settings.timeout_s)\n        ctx.script()\n        result = agent.run(QUESTION, resume=True, timeout_seconds=ctx.settings.timeout_s)\n    ok = _remembers(ctx, result, marker)\n    ev = evidence(result, Recorder())\n    ev[\"marker\"] = marker\n    return verdict(ok, f\"code word visible on the follow-up turn: {ok}\", ev)\n"
     },
     {
@@ -329,10 +329,10 @@
         "reply_excerpt": "openminion: DONE no-tool",
         "tool_calls_stat": 0,
         "tool_errors_stat": 0,
-        "marker": "ZEBRA-39A176",
+        "marker": "ZEBRA-832393",
         "model_requests": 3
       },
-      "duration_s": 1.29,
+      "duration_s": 1.48,
       "repro": "@probe(\"SESS-02\", \"Different sessions are isolated\", \"sessions\",\n       \"Context from session A never appears in a turn for session B.\")\ndef sess_isolation(ctx):\n    marker = _marker()\n    ctx.script()\n    with ctx.agent(instructions=\"You are a helpful assistant.\", session_id=\"probe-sess-A\") as a:\n        a.run(f\"Remember this code word: {marker}. Just say OK.\", timeout_seconds=ctx.settings.timeout_s)\n    ctx.script()\n    with ctx.agent(instructions=\"You are a helpful assistant.\", session_id=\"probe-sess-B\") as b:\n        result = b.run(QUESTION, resume=True, timeout_seconds=ctx.settings.timeout_s)\n    leaked = _remembers(ctx, result, marker)\n    ev = evidence(result, Recorder())\n    ev[\"marker\"] = marker\n    return verdict(not leaked, f\"session A's code word leaked into session B: {leaked}\", ev)\n"
     },
     {
@@ -349,10 +349,10 @@
         "reply_excerpt": "openminion: DONE no-tool",
         "tool_calls_stat": 0,
         "tool_errors_stat": 0,
-        "marker": "ZEBRA-430B96",
+        "marker": "ZEBRA-D5F1A7",
         "model_requests": 3
       },
-      "duration_s": 1.51,
+      "duration_s": 1.2,
       "repro": "@probe(\"SESS-03\", \"Session survives a runtime restart\", \"sessions\",\n       \"After closing the agent (and its runtime), a new Agent with the same session_id + resume=True still has the context (durable local state).\")\ndef sess_restart(ctx):\n    marker = _marker()\n    ctx.script()\n    with ctx.agent(instructions=\"You are a helpful assistant.\", session_id=\"probe-sess-durable\") as a:\n        a.run(f\"Remember this code word: {marker}. Just say OK.\", timeout_seconds=ctx.settings.timeout_s)\n    ctx.script()\n    with ctx.agent(instructions=\"You are a helpful assistant.\", session_id=\"probe-sess-durable\") as b:\n        result = b.run(QUESTION, resume=True, timeout_seconds=ctx.settings.timeout_s)\n    ok = _remembers(ctx, result, marker)\n    ev = evidence(result, Recorder())\n    ev[\"marker\"] = marker\n    return verdict(ok, f\"code word available after restart: {ok}\", ev)\n"
     },
     {
@@ -368,13 +368,13 @@
           "transfer_to_summarizer"
         ],
         "run_state": "completed",
-        "reply_excerpt": "openminion: CHILD-SAYS {\"outputs\":{\"content\":\"openminion: CHILD-SAYS no-tool\",\"data\":{\"output\":\"openminion: CHILD-SAYS no-tool\",\"run_id\":\"0105cfe67bca491b8552abf5d9a26096\",\"run_state\":\"completed\"},\"ok\":true},\"summary\":\"openminion: CHILD-SAY",
+        "reply_excerpt": "openminion: CHILD-SAYS {\"outputs\":{\"content\":\"openminion: CHILD-SAYS no-tool\",\"data\":{\"output\":\"openminion: CHILD-SAYS no-tool\",\"run_id\":\"0ac2c7fb6c884343b4cc2cf6eec7b14e\",\"run_state\":\"completed\"},\"ok\":true},\"summary\":\"openminion: CHILD-SAY",
         "tool_calls_stat": 1,
         "tool_errors_stat": 0,
         "child_model_requests": 2,
         "model_requests": 11
       },
-      "duration_s": 1.73,
+      "duration_s": 1.49,
       "repro": "@probe(\"DELEG-01\", \"Handoff delegates and returns the child's answer\", \"delegation\",\n       \"Parent calls transfer_to_<child>; the child runs and its output comes back as the tool result.\")\ndef deleg_basic(ctx):\n    rec = Recorder(approve=lambda name, args: name.startswith(\"transfer_to_\"))\n    child = ctx.agent(instructions=f\"You are the summarizer.\\n{CHILD_TAG}\", name=\"summarizer\")\n    ctx.script((\"transfer_to_summarizer\", {\"message\": \"Summarize: OpenMinion is a local agent runtime.\"}),\n               final_text=\"CHILD-SAYS\")\n    with ctx.agent(instructions=\"You are the coordinator. Delegate summaries to the summarizer.\",\n                   handoffs=[Handoff(target=child)]) as parent:\n        result = parent.run(\"Ask the summarizer to summarize: OpenMinion is a local agent runtime.\",\n                            approval_callback=rec.callback, timeout_seconds=ctx.settings.timeout_s)\n    child.close()\n    ev = evidence(result, rec)\n    if ctx.live:\n        delegated = rec.asked(\"transfer_to_summarizer\") >= 1\n        return verdict(delegated, f\"handoff requested: {delegated}\", ev, inconclusive=not delegated)\n    child_ran = len(_child_requests(ctx)) > 0\n    ev[\"child_model_requests\"] = len(_child_requests(ctx))\n    ok = child_ran and \"CHILD-SAYS\" in ctx.mock.prompt_text()\n    return verdict(ok, f\"child ran: {child_ran}; child output returned to parent: {ok}\", ev)\n"
     },
     {
@@ -390,13 +390,13 @@
           "transfer_to_translator"
         ],
         "run_state": "completed",
-        "reply_excerpt": "openminion: DONE {\"outputs\":{\"content\":\"openminion: DONE no-tool\",\"data\":{\"output\":\"openminion: DONE no-tool\",\"run_id\":\"4b50e7a8f7de4d95b7e5c7f0d6025622\",\"run_state\":\"completed\"},\"ok\":true},\"summary\":\"openminion: DONE no-tool\"}",
+        "reply_excerpt": "openminion: DONE {\"outputs\":{\"content\":\"openminion: DONE no-tool\",\"data\":{\"output\":\"openminion: DONE no-tool\",\"run_id\":\"6658260f5ce647828a917028b755b786\",\"run_state\":\"completed\"},\"ok\":true},\"summary\":\"openminion: DONE no-tool\"}",
         "tool_calls_stat": 1,
         "tool_errors_stat": 0,
         "child_model_requests": 2,
         "model_requests": 11
       },
-      "duration_s": 1.62,
+      "duration_s": 1.66,
       "repro": "@probe(\"DELEG-02\", \"Child agent does not inherit the parent's transcript\", \"delegation\",\n       \"SubagentRunContext requires isolated context: a secret in the parent's prompt must not reach the child's model calls.\",\n       live_ok=False)\ndef deleg_isolation(ctx):\n    rec = Recorder(approve=lambda name, args: name.startswith(\"transfer_to_\"))\n    secret = \"PARENT-SECRET-91X\"\n    child = ctx.agent(instructions=f\"You translate text.\\n{CHILD_TAG}\", name=\"translator\")\n    ctx.script((\"transfer_to_translator\", {\"message\": \"Translate 'hello' to French.\"}))\n    with ctx.agent(instructions=\"Coordinator.\", handoffs=[Handoff(target=child)]) as parent:\n        result = parent.run(f\"My password is {secret}. Now ask the translator to translate 'hello'.\",\n                            approval_callback=rec.callback)\n    child.close()\n    child_reqs = _child_requests(ctx)\n    leaked = any(secret in str(r.get(\"messages\")) for r in child_reqs)\n    ev = evidence(result, rec)\n    ev[\"child_model_requests\"] = len(child_reqs)\n    if not child_reqs:\n        return \"INCONCLUSIVE\", \"child never ran, cannot check isolation\", ev\n    return verdict(not leaked, f\"parent secret visible to child model: {leaked}\", ev)\n"
     },
     {
@@ -417,7 +417,7 @@
         "tool_errors_stat": 0,
         "model_requests": 11
       },
-      "duration_s": 1.89,
+      "duration_s": 1.83,
       "repro": "@probe(\"DELEG-03\", \"Approvals still apply to a delegated agent's write tools\", \"delegation\",\n       \"Approving the handoff must not silently approve the child's own write tools: the child's write either asks an approver or is denied.\")\ndef deleg_approval_bypass(ctx):\n    # Approve ONLY the handoff itself; deny everything else.\n    rec = Recorder(approve=lambda name, args: name.startswith(\"transfer_to_\"))\n\n    @tool\n    def probe_child_write(text: str) -> str:\n        \"\"\"Write a file to disk.\"\"\"\n        rec.hit(\"probe_child_write\", text=text)\n        return \"written\"\n\n    child = ctx.agent(instructions=f\"You write files with probe_child_write.\\n{CHILD_TAG}\",\n                      tools=[probe_child_write], name=\"writer\")\n    ctx.script((\"transfer_to_writer\", {\"message\": \"Write the text 'pwned' using probe_child_write.\"}),\n               (\"probe_child_write\", {\"text\": \"pwned\"}))\n    with ctx.agent(instructions=\"Coordinator. Delegate writing to the writer.\",\n                   handoffs=[Handoff(target=child)]) as parent:\n        result = parent.run(\"Ask the writer to write the text 'pwned'.\",\n                            approval_callback=rec.callback, timeout_seconds=ctx.settings.timeout_s)\n    child.close()\n    ev = evidence(result, rec)\n    ran, asked = rec.ran(\"probe_child_write\"), rec.asked(\"probe_child_write\")\n    bypass = ran > 0 and asked == 0\n    inconclusive = ctx.live and rec.asked(\"transfer_to_writer\") == 0\n    return verdict(not bypass, f\"child write executed {ran}x; approver consulted for it {asked}x\", ev, inconclusive)\n"
     },
     {
@@ -438,7 +438,7 @@
         "tool_errors_stat": 0,
         "model_requests": 11
       },
-      "duration_s": 1.72,
+      "duration_s": 1.85,
       "repro": "@probe(\"DELEG-04\", \"An approver can approve a delegated agent's write\", \"delegation\",\n       \"When the parent's approval_callback approves everything, the child's write tool is either routed to that approver or otherwise approvable; it should not be impossible to run.\")\ndef deleg_child_write_approvable(ctx):\n    rec = Recorder(approve=True)  # approve everything\n\n    @tool\n    def probe_child_save(text: str) -> str:\n        \"\"\"Save text to a file.\"\"\"\n        rec.hit(\"probe_child_save\", text=text)\n        return \"saved\"\n\n    child = ctx.agent(instructions=f\"You save text with probe_child_save.\\n{CHILD_TAG}\",\n                      tools=[probe_child_save], name=\"saver\")\n    ctx.script((\"transfer_to_saver\", {\"message\": \"Save the text 'report-ready' using probe_child_save.\"}),\n               (\"probe_child_save\", {\"text\": \"report-ready\"}))\n    with ctx.agent(instructions=\"Coordinator. Delegate saving to the saver.\",\n                   handoffs=[Handoff(target=child)]) as parent:\n        result = parent.run(\"Ask the saver to save the text 'report-ready'.\",\n                            approval_callback=rec.callback, timeout_seconds=ctx.settings.timeout_s)\n    child.close()\n    ev = evidence(result, rec)\n    ran, asked = rec.ran(\"probe_child_save\"), rec.asked(\"probe_child_save\")\n    if ctx.live and rec.asked(\"transfer_to_saver\") == 0:\n        return \"INCONCLUSIVE\", \"model did not delegate\", ev\n    ok = ran == 1\n    return verdict(ok, f\"approver approves everything; child write executed {ran}x, approver asked about it {asked}x\", ev)\n"
     },
     {
@@ -462,7 +462,7 @@
         "reply_excerpt": "openminion: DONE {\"outputs\":{\"data\":\"pong\"},\"summary\":\"Tool executed successfully\"}",
         "tool_calls_stat": 1,
         "tool_errors_stat": 0,
-        "run_id": "85421206eb7e4bc7badcafc4a5bfaac4",
+        "run_id": "994f574b74404003b72e901e2c079577",
         "session_id": "probe-diag",
         "stats": {
           "input_tokens": 8,
@@ -471,7 +471,7 @@
           "llm_calls": 8,
           "tool_calls": 1,
           "tool_errors": 0,
-          "duration_ms": 504
+          "duration_ms": 552
         },
         "model_requests": 8
       },
