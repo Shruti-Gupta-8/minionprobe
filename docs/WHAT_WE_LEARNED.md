@@ -56,7 +56,15 @@ to deduplicate the second freshness call or let callers disable steps they don't
 `provider_identity`. Accepting the same preset ids in both, or pointing `config init` users
 to `setup`, would save Cortensor builders some confusion.
 
-## 7. Small papercuts
+## 7. The Groq preset's default model no longer exists
+
+`openminion setup --provider groq` (0.1.27) defaults to `llama-3.3-70b-versatile`. In our live run Groq
+answered `HTTP 404: The model llama-3.3-70b-versatile does not exist or you do not have access to it`
+(provider request ID `req_01ma4a4gyhe8pbmv879py2re87`). A first-time builder following the preset fails
+on the very first turn. Groq's own console currently suggests `openai/gpt-oss-120b`. Updating the
+preset's recommended model, or validating it with `--check-provider` during setup, would avoid this.
+
+## 8. Small papercuts
 
 - `AgentRunResult.text` is prefixed with the agent name (`"openminion: …"`), so callers
   that want the raw answer have to strip it.

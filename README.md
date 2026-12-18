@@ -60,7 +60,7 @@ OpenMinion `Agent` backed by a real model (Groq, OpenAI, Cortensor Portal and ot
 ```bash
 minionprobe run                                   # 1. probe the runtime
 export GROQ_API_KEY=...
-minionprobe triage --provider groq                # 2. agent triages report.json, asks before each save
+minionprobe triage --provider groq --model openai/gpt-oss-120b   # 2. agent triages report.json, asks before each save
 minionprobe triage --mode mock --yes              #    (offline demo with the scripted model)
 ```
 

@@ -92,7 +92,14 @@ def _triage(args: argparse.Namespace) -> int:
           + (f" provider={settings.provider}" if settings.mode == "live" else ""))
     print(f"Reading {args.report}")
     print("-" * 72)
-    text, saved, result = run_triage(args.report, args.out, settings, auto_yes=args.yes)
+    try:
+        text, saved, result = run_triage(args.report, args.out, settings, auto_yes=args.yes)
+    except Exception as exc:  # noqa: BLE001
+        if type(exc).__name__ != "ProviderError":
+            raise
+        print(f"The model provider failed: {exc}")
+        print("Try another model, e.g. --model openai/gpt-oss-120b (Groq), or another --provider.")
+        return 3
     print("-" * 72)
     print(text.strip())
     print("-" * 72)
