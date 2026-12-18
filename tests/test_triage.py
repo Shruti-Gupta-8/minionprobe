@@ -17,9 +17,12 @@ def test_triage_saves_draft_only_after_approval(tmp_path):
 
     _, saved, result = run_triage(str(SAMPLE), str(tmp_path), Settings(mode="mock"), approver=approve)
     assert asked == ["save_issue_draft"]  # read-only tools never ask
-    assert [p.name.split("-")[0] + "-" + p.name.split("-")[1] for p in saved] == ["DELEG-04"]
-    text = saved[0].read_text()
-    assert "minionprobe run --only DELEG-04" in text
+    import json
+
+    first_failure = next(r["probe_id"] for r in json.loads(SAMPLE.read_text())["results"]
+                         if r["status"] in ("FAIL", "ERROR"))
+    assert len(saved) == 1 and saved[0].name.startswith(first_failure)
+    assert f"minionprobe run --only {first_failure}" in saved[0].read_text()
     assert result.stats.get("tool_calls") == 3
 
 
