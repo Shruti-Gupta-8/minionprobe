@@ -106,7 +106,11 @@ def _triage(args: argparse.Namespace) -> int:
         if type(exc).__name__ != "ProviderError":
             raise
         print(f"The model provider failed: {exc}")
-        print("Try another model, e.g. --model openai/gpt-oss-120b (Groq), or another --provider.")
+        if "RATE_LIMITED" in str(exc) or "rate limit" in str(exc).lower():
+            print("This is the provider's per-minute quota, not an OpenMinion problem. Wait about a minute and "
+                  "run again, or use a model with its own quota, e.g. --model openai/gpt-oss-20b.")
+        else:
+            print("Try another --model (Groq: openai/gpt-oss-120b, openai/gpt-oss-20b) or another --provider.")
         return 3
     print("-" * 72)
     print(text.strip())
