@@ -45,6 +45,9 @@ def main(argv: list[str] | None = None) -> int:
     tri_p.add_argument("--model", default=None, help="override the provider's model")
     tri_p.add_argument("--timeout", type=float, default=300.0, help="turn timeout in seconds")
     tri_p.add_argument("--yes", action="store_true", help="approve every write without asking")
+    tri_p.add_argument("--no-relay", action="store_true",
+                       help="talk to the provider directly, without removing invalid task_update fields "
+                            "(shows openminion#719 as it is)")
 
     sub.add_parser("list", help="list probes")
     args = parser.parse_args(argv)
@@ -97,7 +100,8 @@ def _triage(args: argparse.Namespace) -> int:
     print(f"Reading {args.report}")
     print("-" * 72)
     try:
-        text, saved, result = run_triage(args.report, args.out, settings, auto_yes=args.yes)
+        text, saved, result = run_triage(args.report, args.out, settings, auto_yes=args.yes,
+                                         relay=False if args.no_relay else None)
     except Exception as exc:  # noqa: BLE001
         if type(exc).__name__ != "ProviderError":
             raise
@@ -109,6 +113,9 @@ def _triage(args: argparse.Namespace) -> int:
     print("-" * 72)
     stats = result.stats or {}
     print(f"run_id={result.run_id} · llm_calls={stats.get('llm_calls')} · tool_calls={stats.get('tool_calls')}")
+    removed = (result.metadata or {}).get("minionprobe_relay_removed_task_update")
+    if removed is not None:
+        print(f"relay: removed {removed} optional task_update field(s) from model replies (openminion#719 workaround)")
     print(f"Saved {len(saved)} issue draft(s)" + (f" to {args.out}/" if saved else ""))
     for p in saved:
         print(f"  - {p.name}")

@@ -22,6 +22,7 @@ from openminion import tool
 
 from .harness import ProbeContext, Settings, environment
 from .mockllm import MockLLM
+from .relay import TaskUpdateRelay
 from .upstream import issue_url, upstream_for
 
 INSTRUCTIONS = """You are MinionProbe's triage engineer for the OpenMinion agent runtime.
@@ -164,13 +165,30 @@ def mock_script(triage: Triage) -> list[tuple[str, dict[str, Any]]]:
     return calls
 
 
+def _route_through_relay(ctx: ProbeContext, stack: contextlib.ExitStack) -> TaskUpdateRelay:
+    """Point the agent's provider at a local TaskUpdateRelay (see relay.py)."""
+    from urllib.parse import urlsplit
+
+    cfg = json.loads(Path(ctx.config_path).read_text())
+    provider = cfg["providers"][next(iter(cfg["agents"].values()))["provider"]]
+    parts = urlsplit(provider["base_url"])
+    relay = stack.enter_context(TaskUpdateRelay(f"{parts.scheme}://{parts.netloc}"))
+    provider["base_url"] = relay.base_url + parts.path
+    Path(ctx.config_path).write_text(json.dumps(cfg, indent=1))
+    return relay
+
+
 def run_triage(report_path: str, out_dir: str, settings: Settings, auto_yes: bool = False,
-               approver: Callable[[str, dict, str], bool] | None = None) -> tuple[str, list[Path], Any]:
+               approver: Callable[[str, dict, str], bool] | None = None,
+               relay: bool | None = None) -> tuple[str, list[Path], Any]:
+    """Run the triage agent. ``relay`` defaults to on for live runs (see relay.py)."""
     triage = Triage(report_path, out_dir)
     approver = approver or console_approver(auto_yes)
+    use_relay = (settings.mode == "live") if relay is None else relay
     mock_cm = MockLLM() if settings.mode == "mock" else contextlib.nullcontext()
-    with mock_cm as mock:
+    with mock_cm as mock, contextlib.ExitStack() as stack:
         ctx = ProbeContext(settings, mock)
+        active_relay = _route_through_relay(ctx, stack) if use_relay else None
         try:
             with ctx.activate():
                 for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -192,4 +210,6 @@ def run_triage(report_path: str, out_dir: str, settings: Settings, auto_yes: boo
                           f"({text.split(': ', 1)[-1][:70]}...). Retrying in a fresh session.")
         finally:
             ctx.cleanup()
+        if active_relay is not None:
+            result.metadata["minionprobe_relay_removed_task_update"] = str(active_relay.removed)
     return result.text, triage.saved, result

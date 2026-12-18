@@ -67,6 +67,14 @@ minionprobe triage --provider groq --model openai/gpt-oss-120b   # 2. agent tria
 minionprobe triage --mode mock --yes              #    (offline demo with the scripted model)
 ```
 
+**Relay (live runs only, never the probes).** Some models fill in OpenMinion's optional `task_update`
+argument incompletely, and the turn then ends with "Please restate the current task"
+([#719](https://github.com/openminion/openminion/issues/719); Groq `gpt-oss-120b` hit it in every one of our
+fresh sessions). Triage therefore talks to the provider through a small local relay
+(`minionprobe/relay.py`) that drops that optional field from the model's replies. That applies the fallback
+#719 proposes: without it, OpenMinion uses your message as the objective. The run reports how many fields
+it removed. Use `--no-relay` to see the unpatched behaviour.
+
 So the triage step is a model-backed second test of OpenMinion's tools, permissions and sessions,
 running inside the same tool that reports on them.
 

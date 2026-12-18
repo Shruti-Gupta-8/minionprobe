@@ -44,6 +44,9 @@ confirmation-required result, not all structured state.
 - **Expect model variance at the entry and judge steps.** OpenMinion asks the model for structured
   side outputs (`task_update`, the closure judge). With Groq `gpt-oss-120b`, both failed in our live
   runs. `minionprobe triage` retries in a fresh session when that happens.
+- **A wire-level workaround for #719 works.** `minionprobe triage` relays provider replies and drops the
+  optional `task_update` field. In a scripted test where the model *always* sends a malformed one, triage
+  saves nothing without the relay and completes with it. That's evidence for the fallback #719 proposes.
 - **Test the policy with a scripted model.** The default `@tool` risk contract held in every probe,
   and a scripted model makes that cheap to check in CI.
 
