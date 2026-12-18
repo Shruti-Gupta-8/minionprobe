@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "MinionProbe: run all (mock)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "minionprobe",
+      "args": ["run"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "MinionProbe: one probe",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "minionprobe",
+      "args": ["run", "--only", "${input:probeId}"],
+      "console": "integratedTerminal"
+    }
+  ],
+  "inputs": [
+    {"id": "probeId", "type": "promptString", "description": "Probe id or building block", "default": "DELEG-04"}
+  ]
+}

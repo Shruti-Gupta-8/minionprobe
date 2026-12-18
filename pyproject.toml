@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "minionprobe"
+version = "0.1.0"
+description = "Probe OpenMinion's building blocks (permissions, tools, sessions, delegation) and draft reproducible bug reports."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Shruti Gupta" }]
+dependencies = ["openminion>=0.1.27,<0.2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+minionprobe = "minionprobe.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["minionprobe*"]

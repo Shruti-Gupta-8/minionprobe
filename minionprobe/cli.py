@@ -1,0 +1,70 @@
+"""``minionprobe`` command line."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import sys
+
+from .harness import ERROR, FAIL, INCONCLUSIVE, PASS, REGISTRY, Settings, environment, run_probes
+from .report import write_reports
+
+COLORS = {PASS: "\033[32m", FAIL: "\033[31m", ERROR: "\033[35m", INCONCLUSIVE: "\033[33m"}
+RESET = "\033[0m"
+
+
+def _color(status: str) -> str:
+    if not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
+        return status
+    return f"{COLORS[status]}{status}{RESET}"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="minionprobe",
+                                     description="Probe OpenMinion's building blocks and draft bug reports.")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    run_p = sub.add_parser("run", help="run probes")
+    run_p.add_argument("--mode", choices=["mock", "live"], default="mock",
+                       help="mock: scripted local model (deterministic, free). live: a real provider.")
+    run_p.add_argument("--provider", default="groq",
+                       help="live mode provider id, e.g. groq, openai, openrouter, ollama, cortensor-portal")
+    run_p.add_argument("--model", default=None, help="override the provider's model")
+    run_p.add_argument("--only", nargs="*", default=None, help="probe ids or building blocks, e.g. PERM-02 sessions")
+    run_p.add_argument("--out", default="probe-results", help="output directory")
+    run_p.add_argument("--timeout", type=float, default=90.0, help="per-turn timeout in seconds")
+
+    sub.add_parser("list", help="list probes")
+    args = parser.parse_args(argv)
+
+    logging.disable(logging.WARNING)
+    from . import probes  # noqa: F401
+
+    if args.cmd == "list":
+        for p in REGISTRY:
+            print(f"{p.probe_id:9} {p.block:12} {p.title}")
+        return 0
+
+    settings = Settings(mode=args.mode, provider=args.provider, model=args.model, timeout_s=args.timeout)
+    env = environment()
+    print(f"MinionProbe · OpenMinion {env['openminion']} · mode={settings.mode}"
+          + (f" provider={settings.provider}" if settings.mode == "live" else ""))
+    print("-" * 72)
+
+    def show(r):
+        print(f"{_color(r.status):>22}  {r.probe_id:9} {r.title}")
+        if r.status in (FAIL, ERROR):
+            print(f"{'':13}↳ {r.actual}")
+
+    results = run_probes(settings, args.only, on_result=show)
+    paths = write_reports(results, settings, args.out)
+    counts = {s: sum(1 for r in results if r.status == s) for s in (PASS, FAIL, ERROR, INCONCLUSIVE)}
+    print("-" * 72)
+    print(f"{counts[PASS]} passed, {counts[FAIL]} failed, {counts[ERROR]} errored, {counts[INCONCLUSIVE]} inconclusive")
+    print(f"Report: {paths['markdown']}\nIssue drafts: {paths['issues']}/")
+    return 1 if counts[FAIL] or counts[ERROR] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
