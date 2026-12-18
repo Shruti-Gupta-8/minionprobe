@@ -31,6 +31,7 @@ Issue drafts: probe-results/issues/
 can never be approved, the approver is never asked, and the blocked result reaches the parent as
 `ok: true`. → [Full report](docs/issues/handoff-approval-not-forwarded.md) ·
 [verified patch](fixes/0001-handoff-forward-approval-callback.patch) (19/19 with the patch applied).
+Reported upstream: [openminion/openminion#1276](https://github.com/openminion/openminion/issues/1276).
 
 ## How it works
 
