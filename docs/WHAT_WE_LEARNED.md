@@ -25,6 +25,14 @@ a competing PR.
 | One tool call costs several model requests, including a duplicate freshness classification. | [#777](https://github.com/openminion/openminion/issues/777), [#635](https://github.com/openminion/openminion/issues/635), [#1277](https://github.com/openminion/openminion/issues/1277) | about 7 requests for one read-only tool call in our mock logs |
 | `config init --provider cortensor-portal` is rejected while `setup` accepts it. | [#876](https://github.com/openminion/openminion/issues/876) | reproduced on 0.1.27 |
 
+**Verification of the proposed fix (PR #776, head `546833f`, source checkout, scripted model):**
+`DELEG-04` passes (`Handoff(target, approval_callback=approve)`: child write runs once, child approver asked
+once, parent asked only about the transfer), `DELEG-05` passes (a denying child callback blocks the write),
+`DELEG-06` passes (no child callback: still fails closed even when the parent approves everything). The full
+suite is 21/22 (only the unrelated `TOOL-05`), and the PR's own `tests/api/test_handoff.py` +
+`tests/api/test_tool_controls.py` give 116 passed, 1 xfailed on Linux / Python 3.13. This is not a
+published-package check, and scripted probes are not a permission-policy approval.
+
 A correction to our first report: when the child stops at a confirmation, the handoff result does
 carry `data.run_state` when the child supplies one. What's missing is a dedicated
 confirmation-required result, not all structured state.

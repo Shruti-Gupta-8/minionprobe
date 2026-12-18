@@ -20,7 +20,7 @@ MinionProbe · OpenMinion 0.1.27 · mode=mock
              ↳ approver approves everything; child write executed 0x, approver asked about it 0x
                   PASS  DIAG-01   Run result is inspectable (ids, state, stats)
 ------------------------------------------------------------------------
-18 passed, 2 failed, 0 errored, 0 inconclusive
+19 passed, 2 failed, 0 errored, 1 inconclusive
 Report: probe-results/report.md
 Issue drafts: probe-results/issues/
 ```
@@ -32,8 +32,14 @@ so each probe works as a regression check that should turn green when its fix sh
 
 | Probe | Upstream issue (original reporter) |
 |---|---|
-| `DELEG-04` (+ `DELEG-03` boundary check) | [#774](https://github.com/openminion/openminion/issues/774) / PR [#776](https://github.com/openminion/openminion/pull/776) (huadeng408): a delegated agent's writes can't be approved |
+| `DELEG-04` (+ `DELEG-03`, `DELEG-06` boundary checks) | [#774](https://github.com/openminion/openminion/issues/774) / PR [#776](https://github.com/openminion/openminion/pull/776) (huadeng408): a delegated agent's writes can't be approved |
 | `TOOL-05` | [#719](https://github.com/openminion/openminion/issues/719) (vignesh2027): a malformed optional `task_update` ends the turn |
+
+**Checked against the proposed fix:** on PR [#776](https://github.com/openminion/openminion/pull/776) head
+`546833f`, all six delegation probes pass (the child's own approver decides, and the transfer approval still
+authorizes nothing), the full suite is 21/22 (only the unrelated `TOOL-05`), and the PR's own
+`test_handoff.py` + `test_tool_controls.py` give 116 passed, 1 xfailed on Linux. This is scripted-model
+evidence from a source checkout, not a published-package check or a policy approval.
 
 Live runs on Groq also hit [#1021](https://github.com/openminion/openminion/issues/1021) (closure judge
 failure returned as text) and [#1019](https://github.com/openminion/openminion/issues/1019) (dead default
@@ -109,7 +115,9 @@ running inside the same tool that reports on them.
 | DELEG-01 | delegation | `Handoff` delegates and returns the child's answer |
 | DELEG-02 | delegation | the child doesn't inherit the parent's transcript |
 | DELEG-03 | delegation | approving the handoff doesn't silently approve the child's writes |
-| DELEG-04 | delegation | an approver *can* approve the child's writes |
+| DELEG-04 | delegation | a supported API exists to approve a child's writes (`Handoff(approval_callback=...)`, PR #776) |
+| DELEG-05 | delegation | an explicit child approver can deny a child's write |
+| DELEG-06 | delegation | without a child approver, approving the transfer authorizes nothing |
 | DIAG-01 | diagnostics | `AgentRunResult` exposes run id, session id, state and stats |
 
 Each expectation is taken from OpenMinion's own documentation or code. The permission rules,

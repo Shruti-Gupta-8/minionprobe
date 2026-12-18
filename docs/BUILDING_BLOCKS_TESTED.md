@@ -14,7 +14,7 @@ Results below are from `minionprobe run` (mock mode) on openminion 0.1.27, Pytho
 | **Tools** | `@tool` with `min_scope`, `idempotent`, `dangerous`, `tags`; exceptions; invalid args; timeouts; run-scoped registration on a shared runtime | TOOL-01…05 | ⚠️ 4/5: malformed optional `task_update` ends the turn (TOOL-05 → upstream #719) |
 | **Permissions** | default action policy, `approval_callback`, fail-closed without approver | PERM-01…07 | ✅ 7/7: every documented `@tool` risk rule holds |
 | **Sessions & memory** | `session_id`, `resume=True`, isolation between sessions, persistence across a runtime restart | SESS-01…03 | ✅ 3/3 |
-| **Delegation** | `Handoff`, `transfer_to_<name>` tools, child isolation, approvals inside a handoff | DELEG-01…04 | ⚠️ 3/4: delegated writes can't be approved (DELEG-04 → upstream #774 / PR #776) |
+| **Delegation** | `Handoff`, `transfer_to_<name>` tools, child isolation, approvals inside a handoff | DELEG-01…06 | ⚠️ 3/4: delegated writes can't be approved (DELEG-04 → upstream #774 / PR #776) |
 | **Diagnostics** | `AgentRunResult.run_id/session_id/run_state/stats` | DIAG-01 | ✅ 1/1 |
 
 ## What worked
