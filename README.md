@@ -20,7 +20,7 @@ MinionProbe · OpenMinion 0.1.27 · mode=mock
              ↳ approver approves everything; child write executed 0x, approver asked about it 0x
                   PASS  DIAG-01   Run result is inspectable (ids, state, stats)
 ------------------------------------------------------------------------
-18 passed, 1 failed, 0 errored, 0 inconclusive
+18 passed, 2 failed, 0 errored, 0 inconclusive
 Report: probe-results/report.md
 Issue drafts: probe-results/issues/
 ```
@@ -37,6 +37,14 @@ reported upstream as [openminion/openminion#1276](https://github.com/openminion/
 proposed fix branch: [`fix/handoff-forward-approval-callback`](https://github.com/Shruti-Gupta-8/openminion/tree/fix/handoff-forward-approval-callback)
 (on `dev`: MinionProbe 19/19, `tests/api` 538 passed, 1 pinned-contract test intentionally left
 for maintainer direction).
+
+### Second finding (from a live Groq run)
+
+OpenMinion adds an optional `task_update` argument to every tool schema. When a model fills it in
+imperfectly, **the whole turn is aborted**: no tool runs, and the *user* is asked to "restate the current
+task and its required conditions". Groq `openai/gpt-oss-120b` hit this on its first triage run
+(`llm_calls=3 · tool_calls=0`). Probe `TOOL-05` reproduces it deterministically, and `minionprobe triage`
+works around it by retrying in a fresh session.
 
 ## Triage agent: `minionprobe triage`
 
@@ -97,6 +105,7 @@ running inside the same tool that reports on them.
 | TOOL-02 | tools | schema-violating args never reach the handler |
 | TOOL-03 | tools | `timeout_seconds` bounds a hanging tool |
 | TOOL-04 | tools | run-scoped tools don't leak to the next agent on a shared runtime |
+| TOOL-05 | tools | a malformed optional `task_update` doesn't abort a valid tool call |
 | SESS-01 | sessions | same session + `resume=True` keeps context |
 | SESS-02 | sessions | different sessions are isolated |
 | SESS-03 | sessions | a session survives a runtime restart |

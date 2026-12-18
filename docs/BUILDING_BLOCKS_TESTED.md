@@ -11,7 +11,7 @@ Results below are from `minionprobe run` (mock mode) on openminion 0.1.27, Pytho
 |---|---|---|---|
 | **Agent execution** | `Agent(...)`, `Agent.run()`, `instructions`, `timeout_seconds`, `APIRuntime.from_config_path` | all | ✅ works |
 | **Models / providers** | `openai` adapter (pointed at a local mock), `openminion setup --provider <preset> --no-chat` for live presets incl. `cortensor-portal` | all | ✅ works (see rough edges) |
-| **Tools** | `@tool` with `min_scope`, `idempotent`, `dangerous`, `tags`; exceptions; invalid args; timeouts; run-scoped registration on a shared runtime | TOOL-01…04 | ✅ 4/4 |
+| **Tools** | `@tool` with `min_scope`, `idempotent`, `dangerous`, `tags`; exceptions; invalid args; timeouts; run-scoped registration on a shared runtime | TOOL-01…05 | ⚠️ 4/5: a malformed optional `task_update` aborts the turn (TOOL-05) |
 | **Permissions** | default action policy, `approval_callback`, fail-closed without approver | PERM-01…07 | ✅ 7/7: every documented `@tool` risk rule holds |
 | **Sessions & memory** | `session_id`, `resume=True`, isolation between sessions, persistence across a runtime restart | SESS-01…03 | ✅ 3/3 |
 | **Delegation** | `Handoff`, `transfer_to_<name>` tools, child isolation, approvals inside a handoff | DELEG-01…04 | ⚠️ 3/4: **delegated writes can't be approved** (DELEG-04, a design gap pinned as intended upstream) |
@@ -31,6 +31,10 @@ Results below are from `minionprobe run` (mock mode) on openminion 0.1.27, Pytho
 - Child agents in a handoff do not see the parent's transcript.
 
 ## What did not work
+
+- **TOOL-05 (found live on Groq `openai/gpt-oss-120b`):** a malformed optional `task_update` on an
+  otherwise valid tool call makes the entry step fail. The turn ends with no tool run and asks the user
+  to restate the task. Without any `task_update` the same call works.
 
 - **DELEG-04:** a child agent's write tools can never be approved through the SDK, and the
   blocked result reaches the parent as `ok: true`. Upstream's

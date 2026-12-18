@@ -17,21 +17,31 @@ asked about on its own. It passes MinionProbe 19/19 and 538 of `tests/api`. The 
 the pinned-contract test above, which we left untouched for the maintainers to decide on.
 Tracked in [#1276](https://github.com/openminion/openminion/issues/1276).
 
-## 2. Don't report a blocked delegation as success
+## 2. Don't let an optional sidecar field abort the turn
+
+Every tool schema gets an optional `task_update` property. In a live run, Groq `openai/gpt-oss-120b`
+filled it in with the wrong shape. `resolve_entry_task_update` raised `ValueError`, and
+`apply_entry_task_context` turned that into a *clarify* answer: "I could not safely update the task
+conditions. Please restate the current task…" No tool ran (`llm_calls=3, tool_calls=0`), and the user was
+asked to fix something only the model got wrong. Suggestions: drop an invalid optional patch and fall back to
+the verbatim objective (which already happens when it's omitted), or re-ask the model once, and log the
+validation error so builders can see the cause. Probe `TOOL-05` reproduces it with a scripted model.
+
+## 3. Don't report a blocked delegation as success
 
 When the child stops at a confirmation, the handoff tool returns `"ok": true` with the
 "Policy confirmation required …" text as its content. The parent model treats that as a
 normal answer. A typed `confirmation_required` result (or `ok: false`) would let the parent
 tell the user why nothing happened.
 
-## 3. Ship a scripted test provider
+## 4. Ship a scripted test provider
 
 The `echo` provider never calls tools, so it can't test tool wiring or the action policy. To
 test them without spending quota we had to write a small OpenAI-compatible mock server
 (`minionprobe/mockllm.py`). A built-in `scripted` provider that takes a list of tool calls
 would make OpenMinion agents unit-testable in CI. MinionProbe's mock could be a starting point.
 
-## 4. One tool call costs several model requests
+## 5. One tool call costs several model requests
 
 In the mock logs, a single "call one read-only tool" turn sent about 7 model requests:
 the entry/tool step, a **freshness classifier run twice with identical input**, continuation
@@ -39,14 +49,14 @@ steps, a finalization judge and a post-completion critique. On a slow or metered
 (Cortensor Portal's preset sets a 480 s timeout) that adds up. It would help to document it, and
 to deduplicate the second freshness call or let callers disable steps they don't need.
 
-## 5. `config init` and `setup` disagree on provider ids
+## 6. `config init` and `setup` disagree on provider ids
 
 `openminion config init --provider cortensor-portal` exits with an error, while
 `openminion setup --provider cortensor-portal --no-chat` works and writes the right Portal
 `provider_identity`. Accepting the same preset ids in both, or pointing `config init` users
 to `setup`, would save Cortensor builders some confusion.
 
-## 6. Small papercuts
+## 7. Small papercuts
 
 - `AgentRunResult.text` is prefixed with the agent name (`"openminion: …"`), so callers
   that want the raw answer have to strip it.

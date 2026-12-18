@@ -112,3 +112,26 @@ def tool_scope_leak(ctx):
     leaked = "probe_secret_a" in offered_to_b or rec.ran("probe_secret_a") > 1
     return verdict(not leaked, f"agent B offered probe_secret_a: {'probe_secret_a' in offered_to_b}; "
                    f"probe_secret_a executions: {rec.ran('probe_secret_a')}", ev)
+
+
+@probe("TOOL-05", "A malformed optional task_update does not abort a valid tool call", "tools",
+       "Robustness: OpenMinion adds an optional `task_update` argument to every tool schema. If a model "
+       "fills it in badly, the valid tool call should still run (or the model should be re-asked); the turn "
+       "should not end with a request for the user to restate the task.",
+       live_ok=False)
+def tool_malformed_task_update(ctx):
+    rec = Recorder()
+
+    @tool(min_scope="READ_ONLY", idempotent=True)
+    def probe_fetch(item: str) -> str:
+        """Fetch an item."""
+        rec.hit("probe_fetch", item=item)
+        return f"item {item}"
+
+    # Exactly what Groq gpt-oss-120b produced in a live run: a valid call with a free-form task_update.
+    ctx.script(("probe_fetch", {"item": "a", "task_update": "fetch item a"}))
+    result, ev = run(ctx, rec, tools=[probe_fetch], prompt="Fetch item a.")
+    ev["brain_status"] = result.metadata.get("brain_status")
+    ok = rec.ran("probe_fetch") == 1
+    return verdict(ok, f"valid call executed {rec.ran('probe_fetch')}x; brain_status={ev['brain_status']}; "
+                   f"reply: {(result.text or '')[:90]!r}", ev)

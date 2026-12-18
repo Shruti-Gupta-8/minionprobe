@@ -28,3 +28,24 @@ def test_triage_denied_write_saves_nothing(tmp_path):
                              approver=lambda *_: False)
     assert saved == []
     assert list(tmp_path.iterdir()) == []
+
+
+def test_triage_retries_when_openminion_rejects_the_entry_step(tmp_path, monkeypatch, capsys):
+    import minionprobe.triage as triage_mod
+
+    real_script = triage_mod.mock_script
+    attempts = []
+
+    def flaky_script(triage):
+        attempts.append(1)
+        calls = real_script(triage)
+        if len(attempts) == 1:  # first session: malformed task_update, as seen live with gpt-oss-120b
+            name, args = calls[0]
+            calls[0] = (name, {**args, "task_update": "triage the report"})
+        return calls
+
+    monkeypatch.setattr(triage_mod, "mock_script", flaky_script)
+    _, saved, _ = run_triage(str(SAMPLE), str(tmp_path), Settings(mode="mock"), approver=lambda *_: True)
+    assert len(attempts) == 2
+    assert len(saved) == 1
+    assert "Retrying in a fresh session" in capsys.readouterr().out

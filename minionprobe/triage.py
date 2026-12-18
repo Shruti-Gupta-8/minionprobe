@@ -36,9 +36,14 @@ Workflow:
 5. Finish with a short plain-text triage summary: how many probes ran, what
    passed, what you filed and why.
 
-Only report what the evidence shows. Never invent probe ids or results."""
+Only report what the evidence shows. Never invent probe ids or results.
+Leave the optional `task_update` tool argument unset."""
 
 SEVERITIES = ("critical", "high", "medium", "low")
+MAX_ATTEMPTS = 3
+TASK = ("Triage this MinionProbe report. Conditions: use list_probe_results and get_probe_evidence to "
+        "read it; call save_issue_draft once per real FAIL or ERROR finding; ignore INCONCLUSIVE; finish "
+        "with a short summary.")
 
 
 class Triage:
@@ -157,14 +162,20 @@ def run_triage(report_path: str, out_dir: str, settings: Settings, auto_yes: boo
         ctx = ProbeContext(settings, mock)
         try:
             with ctx.activate():
-                ctx.script(*mock_script(triage), final_text="Triage complete.")
-                with ctx.agent(instructions=INSTRUCTIONS, tools=triage.tools(),
-                               session_id="minionprobe-triage") as agent:
-                    result = agent.run(
-                        "Triage this MinionProbe report and file issue drafts for real findings.",
-                        approval_callback=approver,
-                        timeout_seconds=max(settings.timeout_s, 180),
-                    )
+                for attempt in range(1, MAX_ATTEMPTS + 1):
+                    ctx.script(*mock_script(triage), final_text="Triage complete.")
+                    with ctx.agent(instructions=INSTRUCTIONS, tools=triage.tools(),
+                                   session_id=f"minionprobe-triage-{attempt}") as agent:
+                        result = agent.run(TASK, approval_callback=approver,
+                                           timeout_seconds=max(settings.timeout_s, 180))
+                    stalled = (not result.stats.get("tool_calls")
+                               and result.metadata.get("brain_status") == "waiting_user")
+                    if not stalled or attempt == MAX_ATTEMPTS:
+                        break
+                    # OpenMinion rejected the model's entry step (see probe TOOL-05) and
+                    # asked the *user* to restate. Start a fresh session and try again.
+                    print(f"  ⟳ attempt {attempt}: OpenMinion stopped before any tool ran "
+                          f"({(result.text or '').split(': ', 1)[-1][:70]}...). Retrying in a fresh session.")
         finally:
             ctx.cleanup()
     return result.text, triage.saved, result
