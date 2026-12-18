@@ -62,8 +62,8 @@ OpenMinion `Agent` backed by a real model (Groq, OpenAI, Cortensor Portal and ot
 
 ```bash
 minionprobe run                                   # 1. probe the runtime
-export GROQ_API_KEY=...
-minionprobe triage --provider groq --model openai/gpt-oss-120b   # 2. agent triages report.json, asks before each save
+export GEMINI_API_KEY=...          # free key: aistudio.google.com/apikey
+minionprobe triage --provider gemini --model gemini-3.1-flash-lite-preview   # 2. agent triages report.json, asks before each save
 minionprobe triage --mode mock --yes              #    (offline demo with the scripted model)
 ```
 
@@ -74,6 +74,10 @@ fresh sessions). Triage therefore talks to the provider through a small local re
 (`minionprobe/relay.py`) that drops that optional field from the model's replies. That applies the fallback
 #719 proposes: without it, OpenMinion uses your message as the objective. The run reports how many fields
 it removed. Use `--no-relay` to see the unpatched behaviour.
+
+**A complete live run** (Gemini, 2 approval prompts, 2 evidence drafts, 1 `task_update` dropped by the
+relay) is recorded in [`examples/live-triage-gemini/`](examples/live-triage-gemini/README.md), along with which
+free-tier models worked.
 
 So the triage step is a model-backed second test of OpenMinion's tools, permissions and sessions,
 running inside the same tool that reports on them.
