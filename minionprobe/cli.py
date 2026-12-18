@@ -35,6 +35,16 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--out", default="probe-results", help="output directory")
     run_p.add_argument("--timeout", type=float, default=90.0, help="per-turn timeout in seconds")
 
+    tri_p = sub.add_parser("triage", help="let an OpenMinion agent triage a report and draft issues")
+    tri_p.add_argument("--report", default="probe-results/report.json", help="report.json from `minionprobe run`")
+    tri_p.add_argument("--out", default="probe-results/triage", help="where approved issue drafts are saved")
+    tri_p.add_argument("--mode", choices=["mock", "live"], default="live",
+                       help="live: a real model (default). mock: scripted model, no API key.")
+    tri_p.add_argument("--provider", default="groq", help="live provider id, e.g. groq, openai, cortensor-portal")
+    tri_p.add_argument("--model", default=None, help="override the provider's model")
+    tri_p.add_argument("--timeout", type=float, default=300.0, help="turn timeout in seconds")
+    tri_p.add_argument("--yes", action="store_true", help="approve every write without asking")
+
     sub.add_parser("list", help="list probes")
     args = parser.parse_args(argv)
 
@@ -45,6 +55,9 @@ def main(argv: list[str] | None = None) -> int:
         for p in REGISTRY:
             print(f"{p.probe_id:9} {p.block:12} {p.title}")
         return 0
+
+    if args.cmd == "triage":
+        return _triage(args)
 
     settings = Settings(mode=args.mode, provider=args.provider, model=args.model, timeout_s=args.timeout)
     env = environment()
@@ -64,6 +77,31 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{counts[PASS]} passed, {counts[FAIL]} failed, {counts[ERROR]} errored, {counts[INCONCLUSIVE]} inconclusive")
     print(f"Report: {paths['markdown']}\nIssue drafts: {paths['issues']}/")
     return 1 if counts[FAIL] or counts[ERROR] else 0
+
+
+def _triage(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .triage import run_triage
+
+    if not Path(args.report).exists():
+        print(f"No report at {args.report}. Run `minionprobe run` first.")
+        return 2
+    settings = Settings(mode=args.mode, provider=args.provider, model=args.model, timeout_s=args.timeout)
+    print(f"MinionProbe triage agent · OpenMinion {environment()['openminion']} · mode={settings.mode}"
+          + (f" provider={settings.provider}" if settings.mode == "live" else ""))
+    print(f"Reading {args.report}")
+    print("-" * 72)
+    text, saved, result = run_triage(args.report, args.out, settings, auto_yes=args.yes)
+    print("-" * 72)
+    print(text.strip())
+    print("-" * 72)
+    stats = result.stats or {}
+    print(f"run_id={result.run_id} · llm_calls={stats.get('llm_calls')} · tool_calls={stats.get('tool_calls')}")
+    print(f"Saved {len(saved)} issue draft(s)" + (f" to {args.out}/" if saved else ""))
+    for p in saved:
+        print(f"  - {p.name}")
+    return 0
 
 
 if __name__ == "__main__":

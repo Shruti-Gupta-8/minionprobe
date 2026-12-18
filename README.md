@@ -38,6 +38,27 @@ proposed fix branch: [`fix/handoff-forward-approval-callback`](https://github.co
 (on `dev`: MinionProbe 19/19, `tests/api` 538 passed, 1 pinned-contract test intentionally left
 for maintainer direction).
 
+## Triage agent: `minionprobe triage`
+
+MinionProbe is also an **OpenMinion agent**. `minionprobe triage` hands the report to an
+OpenMinion `Agent` backed by a real model (Groq, OpenAI, Cortensor Portal and others). The agent:
+
+1. calls `list_probe_results` and `get_probe_evidence`, which are **read-only** tools
+   (`@tool(min_scope="READ_ONLY")`), so they run without asking;
+2. decides which failures are real runtime findings and which are only `INCONCLUSIVE`;
+3. calls `save_issue_draft`, a **write** tool, for each real finding. OpenMinion's action policy
+   stops at every save and asks you on the terminal: `Approve? [y/N]`.
+
+```bash
+minionprobe run                                   # 1. probe the runtime
+export GROQ_API_KEY=...
+minionprobe triage --provider groq                # 2. agent triages report.json, asks before each save
+minionprobe triage --mode mock --yes              #    (offline demo with the scripted model)
+```
+
+So the triage step is a model-backed second test of OpenMinion's tools, permissions and sessions,
+running inside the same tool that reports on them.
+
 ## How it works
 
 ```
