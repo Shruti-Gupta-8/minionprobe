@@ -23,7 +23,9 @@ Every tool schema gets an optional `task_update` property. In a live run, Groq `
 filled it in with the wrong shape. `resolve_entry_task_update` raised `ValueError`, and
 `apply_entry_task_context` turned that into a *clarify* answer: "I could not safely update the task
 conditions. Please restate the current task…" No tool ran (`llm_calls=3, tool_calls=0`), and the user was
-asked to fix something only the model got wrong. Suggestions: drop an invalid optional patch and fall back to
+asked to fix something only the model got wrong. It happened in **3 of 3** fresh sessions (run IDs `41a9f2bf…`, `043b8357…`). The
+schema needs `operation`, `expected_revision` and a verbatim `user_quote`, a demanding contract to hide
+inside every tool's arguments. Suggestions: drop an invalid optional patch and fall back to
 the verbatim objective (which already happens when it's omitted), or re-ask the model once, and log the
 validation error so builders can see the cause. Probe `TOOL-05` reproduces it with a scripted model.
 

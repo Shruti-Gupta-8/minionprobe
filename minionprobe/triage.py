@@ -37,13 +37,17 @@ Workflow:
    passed, what you filed and why.
 
 Only report what the evidence shows. Never invent probe ids or results.
-Leave the optional `task_update` tool argument unset."""
+
+Tool-call format: on your FIRST tool call only, include this task_update argument exactly
+(it must be a JSON object with all three required fields):
+  {"operation": "start", "expected_revision": 0,
+   "user_quote": "Triage the MinionProbe report.",
+   "objective": "Triage the MinionProbe report and save issue drafts for real findings."}
+Do not include task_update on any other tool call."""
 
 SEVERITIES = ("critical", "high", "medium", "low")
 MAX_ATTEMPTS = 3
-TASK = ("Triage this MinionProbe report. Conditions: use list_probe_results and get_probe_evidence to "
-        "read it; call save_issue_draft once per real FAIL or ERROR finding; ignore INCONCLUSIVE; finish "
-        "with a short summary.")
+TASK = "Triage the MinionProbe report."
 
 
 class Triage:
