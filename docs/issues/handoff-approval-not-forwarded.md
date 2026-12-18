@@ -1,5 +1,10 @@
 # Handoff does not forward the parent's `approval_callback`, so a delegated agent's write tools can never be approved
 
+> **Update (after filing):** upstream's `tests/api/test_tool_controls.py::test_handoff_approval_does_not_authorize_child_tools`
+> pins the current fail-closed behaviour as intended. So this is a design question, not an accidental bug:
+> approving the handoff must not authorize child tools (agreed), but there is no documented way to approve them separately.
+> Proposed branch: https://github.com/Shruti-Gupta-8/openminion/tree/fix/handoff-forward-approval-callback
+
 **Found by:** MinionProbe probe `DELEG-04` (and `DELEG-03`)
 **Affected version:** openminion 0.1.27 · Python 3.13 · Linux
 **Building block:** delegation + permissions

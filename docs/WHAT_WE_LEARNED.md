@@ -3,12 +3,19 @@
 Actionable feedback from building MinionProbe against OpenMinion 0.1.27. Each point comes
 from something we actually ran.
 
-## 1. Forward approvals through `Handoff` (bug, patch included)
+## 1. Give delegated writes an approval path (design gap, proposal included)
 
 `build_delegate_tool` calls `handoff.target.run(message)` with no `approval_callback`, so a
-delegated agent's write tools are always blocked and the approver is never asked. See
-[`issues/handoff-approval-not-forwarded.md`](issues/handoff-approval-not-forwarded.md). The patch in
-`fixes/` takes MinionProbe from 18/19 to 19/19.
+delegated agent's write tools are always blocked and the approver is never asked. OpenMinion pins
+the blocking on purpose (`test_handoff_approval_does_not_authorize_child_tools`): approving the
+handoff must not authorize the child's tools. We agree with that, but there's no documented way
+to approve them *separately* either, which makes `Handoff` unusable for any child that writes.
+
+Our proposal ([branch on `dev`](https://github.com/Shruti-Gupta-8/openminion/tree/fix/handoff-forward-approval-callback),
+28 source lines) passes the parent turn's approver to the child, so each child write is still
+asked about on its own. It passes MinionProbe 19/19 and 538 of `tests/api`. The one failure is
+the pinned-contract test above, which we left untouched for the maintainers to decide on.
+Tracked in [#1276](https://github.com/openminion/openminion/issues/1276).
 
 ## 2. Don't report a blocked delegation as success
 

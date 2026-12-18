@@ -27,11 +27,16 @@ Issue drafts: probe-results/issues/
 
 ## Headline finding
 
-**`Handoff` doesn't forward the parent's `approval_callback`.** A delegated agent's write tools
-can never be approved, the approver is never asked, and the blocked result reaches the parent as
-`ok: true`. → [Full report](docs/issues/handoff-approval-not-forwarded.md) ·
-[verified patch](fixes/0001-handoff-forward-approval-callback.patch) (19/19 with the patch applied).
-Reported upstream: [openminion/openminion#1276](https://github.com/openminion/openminion/issues/1276).
+**A delegated agent's write tools can never be approved.** `Handoff` runs the child without the
+parent's `approval_callback`, so the approver is never asked and the blocked result reaches the
+parent as `ok: true`. OpenMinion's own test suite pins the "child tools stay blocked" part as
+intended (`test_handoff_approval_does_not_authorize_child_tools`), so this is a **design gap** (no
+documented way to approve delegated writes) rather than an accidental bug.
+→ [Full report](docs/issues/handoff-approval-not-forwarded.md) ·
+reported upstream as [openminion/openminion#1276](https://github.com/openminion/openminion/issues/1276) ·
+proposed fix branch: [`fix/handoff-forward-approval-callback`](https://github.com/Shruti-Gupta-8/openminion/tree/fix/handoff-forward-approval-callback)
+(on `dev`: MinionProbe 19/19, `tests/api` 538 passed, 1 pinned-contract test intentionally left
+for maintainer direction).
 
 ## How it works
 
